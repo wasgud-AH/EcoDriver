@@ -30,7 +30,8 @@ fun MainMenuScreen(
         MenuItemData("Diagnostic Tools",Screens.DiagnosticTools.route),
         MenuItemData("Vehicle Selector",Screens.VehicleSelector.route),
         MenuItemData("Settings",Screens.Settings.route),
-        MenuItemData("Data Management",Screens.DataManagement.route)
+        MenuItemData("Data Management",Screens.DataManagement.route),
+        MenuItemData("Find Gas", Screens.GasStations.route)
     )
 
     LazyVerticalGrid(

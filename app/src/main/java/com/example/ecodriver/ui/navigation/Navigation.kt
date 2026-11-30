@@ -12,6 +12,7 @@ import com.example.ecodriver.ui.screens.AllSensorsScreen
 import com.example.ecodriver.ui.screens.DashboardScreen
 import com.example.ecodriver.ui.screens.DataManagementScreen
 import com.example.ecodriver.ui.screens.DiagnosticToolsScreen
+import com.example.ecodriver.ui.screens.GasStationsScreen
 import com.example.ecodriver.ui.screens.LiveDataScreen
 import com.example.ecodriver.ui.screens.StatisticsScreen
 import com.example.ecodriver.ui.screens.VehicleSelectorScreen
@@ -28,6 +29,7 @@ sealed class Screens(val route: String){
     object Settings : Screens("settings")
 
     object DataManagement : Screens("data_management")
+    object GasStations : Screens("gas_stations")
 }
 
 @Composable
@@ -60,6 +62,7 @@ fun EcoDriverNavHost(
         composable(Screens.VehicleSelector.route) { VehicleSelectorScreen() }
         composable(Screens.Settings.route) { SettingsScreen() }
         composable(Screens.DataManagement.route) { DataManagementScreen() }
+        composable(Screens.GasStations.route) { GasStationsScreen() }
 
 
     }

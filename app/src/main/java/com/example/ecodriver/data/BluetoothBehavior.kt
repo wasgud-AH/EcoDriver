@@ -129,5 +129,7 @@ suspend fun runBluetoothObdSession(context: Context): Boolean = withContext(Disp
         elmStatus = ConnectionState.Disconnected
         ecuStatus = ConnectionState.Disconnected
         rpmText = "-"
+        vin = "-"
+        obdValues.clear()
     }
 }

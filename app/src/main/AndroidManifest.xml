@@ -14,6 +14,11 @@
     <!-- Needed only if your app uses Bluetooth scan results to derive physical location.
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" /> -->
 
+    <!-- Find Gas (OBD2-22): Places API call and nearby-station search -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
