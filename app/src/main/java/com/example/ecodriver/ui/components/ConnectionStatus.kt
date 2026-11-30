@@ -31,7 +31,7 @@ import com.example.ecodriver.data.pairedDevices
 import com.example.ecodriver.data.rpmText
 import com.example.ecodriver.ui.ObdViewModel
 import com.example.ecodriver.ui.theme.ButtonGreen
-import com.example.ecodriver.data.vin
+import com.example.ecodriver.data.Pid
 
 
 @Composable
@@ -106,7 +106,7 @@ fun ConnectionStatus(obdViewModel: ObdViewModel, modifier: Modifier = Modifier){
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text("Vin:", color = Color.White)
-            Text(vin, color = Color.White)
+            Text(obdValues[Pid.VIN] ?: "-", color = Color.White)
         }
 
         Spacer(modifier = Modifier.height(30.dp))
