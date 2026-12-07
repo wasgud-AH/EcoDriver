@@ -20,6 +20,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.result.contract.ActivityResultContracts
+import com.example.ecodriver.ui.components.UnfinishedTripDialog
 
 class MainActivity : ComponentActivity() {
     private val obdViewModel: ObdViewModel by viewModels()
@@ -39,9 +40,16 @@ class MainActivity : ComponentActivity() {
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
                     containerColor = MaterialTheme.colorScheme.primary,
-                    topBar = { EcoDriverTopBar() }
+                    topBar = { EcoDriverTopBar(obdViewModel) }
                 ) { innerPadding ->
                     EcoDriverNavHost(obdViewModel, modifier = Modifier.padding(innerPadding))
+                }
+                obdViewModel.unfinishedTrip?.let { trip ->
+                    UnfinishedTripDialog(
+                        trip = trip,
+                        onKeep = { obdViewModel.keepUnfinishedTrip() },
+                        onDiscard = { obdViewModel.discardUnfinishedTrip() },
+                    )
                 }
             }
         }
