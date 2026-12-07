@@ -135,6 +135,7 @@ interface EventDao {
     @Insert suspend fun insert(e: Event)
     @Query("SELECT * FROM Event WHERE tripId = :tripId ORDER BY timeMs") fun forTrip(tripId: Long): Flow<List<Event>>
     @Query("SELECT COUNT(*) FROM Event") fun count(): Flow<Int>
+        @Query("SELECT * FROM Event ORDER BY tripId, timeMs") suspend fun all(): List<Event>   
 }
 
 @Database(entities = [Vehicle::class, Trip::class, Sample::class, Event::class], version = 1, exportSchema = true)
