@@ -34,7 +34,6 @@ import com.github.eltonvs.obd.command.fuel.FuelTrimCommand
 import com.github.eltonvs.obd.command.fuel.FuelTrimCommand.FuelTrimBank
 import com.github.eltonvs.obd.command.pressure.IntakeManifoldPressureCommand
 import com.github.eltonvs.obd.command.temperature.EngineCoolantTemperatureCommand
-import com.github.eltonvs.obd.connection.ObdDeviceConnection
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -86,7 +85,10 @@ private val fastCommands = listOf(
 
 // Failed reads in a row per command. At MAX_FAILS a PID is skipped until the next retry.
 private const val MAX_FAILS = 3
-private const val RETRY_SKIPPED_MS = 60_000L
+private const val RETRY_SKIPPED_MS = 300_000L
+
+// Short breather between loops; the reads themselves set the pace now (~0.3-0.5 s per loop)
+private const val LOOP_PAUSE_MS = 50L
 private val failures = mutableMapOf<String, Int>()
 
 // Read at session start and on DiagRequest: these don't change during a drive
@@ -101,7 +103,7 @@ enum class DiagRequest { Rescan, Clear }
 // Set by DiagnosticToolsScreen; readObd handles it between reads and sets it back to null
 var diagRequest by mutableStateOf<DiagRequest?>(null)
 
-// Read every SLOW_EVERY_N_LOOPS loops (~1 s) for Live Data and the trip samples
+// Read every SLOW_EVERY_N_LOOPS loops (~1.5 s) for Live Data and the trip samples
 private const val SLOW_EVERY_N_LOOPS = 4
 private val slowCommands = listOf(
     LoadCommand(), EngineCoolantTemperatureCommand(), AirIntakeTemperatureCommand(),
@@ -135,7 +137,7 @@ suspend fun readObd(inputStream: InputStream, outputStream: OutputStream) {
     obdNumbers.clear()
     obdUnits.clear()
     failures.clear()
-    val obdConnection = ObdDeviceConnection(inputStream, outputStream)
+    val obdConnection = ElmConnection(inputStream, outputStream)
 
     // Recommended low-noise ELM327 setup
     obdConnection.run(ResetAdapterCommand())
@@ -147,7 +149,7 @@ suspend fun readObd(inputStream: InputStream, outputStream: OutputStream) {
     obdConnection.run(SelectProtocolCommand(ObdProtocols.AUTO))
 
     // First PID makes the adapter search for the car's protocol, which can take ~10 s
-    readOrNull { obdConnection.run(RPMCommand(), maxRetries = 20) }
+    readOrNull { obdConnection.run(RPMCommand(), timeoutMs = 20_000) }
 
     readOnceCommands(obdConnection)
     Log.d(TAG, "VIN: ${obdValues[Pid.VIN] ?: "n/a"}, DTC: ${obdValues[Pid.DTC_STORED]?.ifBlank { "none" } ?: "n/a"}")
@@ -191,7 +193,7 @@ suspend fun readObd(inputStream: InputStream, outputStream: OutputStream) {
             if (TripRecorder.isActive) TripState.update(nowMs)
             TripRecorder.tick(nowMs)
             diagRequest?.let { handleDiag(obdConnection, it); diagRequest = null }
-            delay(250)
+            delay(LOOP_PAUSE_MS)
         }
     } finally {
         // The session ends by cancellation, so the final write must not be cancelled with it
@@ -200,14 +202,14 @@ suspend fun readObd(inputStream: InputStream, outputStream: OutputStream) {
 }
 
 // Drops old values first so a code that is gone (or a failed read) doesn't linger on screen
-private suspend fun readOnceCommands(connection: ObdDeviceConnection) = onceCommands.forEach {
+private suspend fun readOnceCommands(connection: ElmConnection) = onceCommands.forEach {
     obdValues.remove(it.name)
     obdNumbers.remove(it.name)
     failures.remove(it.name) // a Rescan always asks again
     readInto(connection, it)
 }
 
-private suspend fun handleDiag(connection: ObdDeviceConnection, request: DiagRequest) {
+private suspend fun handleDiag(connection: ElmConnection, request: DiagRequest) {
     // The screen gates Clear too; re-check here because the car may have moved since the tap
     if (request == DiagRequest.Clear && ecuStatus == ConnectionState.Connected && TripState.mph == 0.0) {
         readOrNull { connection.run(ResetTroubleCodesCommand()) }
@@ -216,11 +218,10 @@ private suspend fun handleDiag(connection: ObdDeviceConnection, request: DiagReq
 }
 
 // Stores the reading in obdValues/obdNumbers. Null when the read fails.
-private suspend fun readInto(connection: ObdDeviceConnection, cmd: ObdCommand): ObdResponse? {
+private suspend fun readInto(connection: ElmConnection, cmd: ObdCommand): ObdResponse? {
     val fails = failures[cmd.name] ?: 0
     if (fails >= MAX_FAILS) return null
-    // 1 retry, not the library's 5: unsupported PIDs would otherwise stall the loop (and RPM) for seconds
-    val r = readOrNull { connection.run(cmd, maxRetries = 1) }
+    val r = readOrNull { connection.run(cmd) }
     if (r == null) {
         // RPM is never skipped: the loop uses it to tell whether the car is answering
         if (cmd !is RPMCommand) {
@@ -246,6 +247,6 @@ private inline fun <T> readOrNull(block: () -> T): T? = try {
 } catch (e: CancellationException) {
     throw e
 } catch (e: Exception) {
-    Log.w(TAG, "OBD read failed: ${e.message}")
+    Log.w(TAG, "OBD read failed: ${e.javaClass.simpleName}: ${e.message}")
     null
 }

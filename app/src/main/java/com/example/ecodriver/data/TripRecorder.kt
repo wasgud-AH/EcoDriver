@@ -5,13 +5,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-private const val SAMPLE_EVERY_N_LOOPS = 4 // readObd loops every ~250 ms, so ~1 sample/s
+private const val SAMPLE_EVERY_MS = 1_000L // by time, not loops: loop speed depends on the adapter
 
 /** Logs the running TripState to Room. Driven by readObd(). */
 object TripRecorder {
     private var tripId: Long? = null
     private var startWallMs = 0L
-    private var loops = 0
+    private var lastSampleMs = -SAMPLE_EVERY_MS
     private var seenAccel = 0
     private var seenBrake = 0
     private var idleLogged = false
@@ -23,7 +23,7 @@ object TripRecorder {
     suspend fun start(vehicleId: Long? = null) {
         val vid = vehicleId ?: ensureActiveVehicle()
         startWallMs = System.currentTimeMillis()
-        loops = 0
+        lastSampleMs = -SAMPLE_EVERY_MS
         seenAccel = 0
         seenBrake = 0
         idleLogged = false
@@ -68,7 +68,8 @@ object TripRecorder {
             idleLogged = false
         }
 
-        if (loops++ % SAMPLE_EVERY_N_LOOPS != 0) return
+        if (nowMs - lastSampleMs < SAMPLE_EVERY_MS) return
+        lastSampleMs = nowMs
         mphSamples += TripState.mph
         db.samples().insert(
             Sample(
