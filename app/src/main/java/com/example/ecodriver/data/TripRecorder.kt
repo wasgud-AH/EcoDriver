@@ -22,6 +22,7 @@ object TripRecorder {
     /** Call right after TripState.reset(). */
     suspend fun start(vehicleId: Long? = null) {
         val vid = vehicleId ?: ensureActiveVehicle()
+        TripState.engineL = EcoDb.db.vehicles().byId(vid)?.engineL
         startWallMs = System.currentTimeMillis()
         lastSampleMs = -SAMPLE_EVERY_MS
         seenAccel = 0

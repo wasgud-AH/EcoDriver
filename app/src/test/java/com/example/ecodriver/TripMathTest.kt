@@ -31,8 +31,8 @@ class TripMathTest {
     @Test
     fun mafFromMapIsPlausible() {
         // 1.8 L at idle (30 kPa, 750 rpm) ~3 g/s; at full throttle (100 kPa, 3000 rpm) ~44 g/s
-        assertEquals(3.3, mafFromMap(30.0, 750.0, 25.0), 0.2)
-        assertEquals(44.0, mafFromMap(100.0, 3000.0, 25.0), 1.5)
+        assertEquals(3.3, mafFromMap(30.0, 750.0, 25.0, 1.8), 0.2)
+        assertEquals(44.0, mafFromMap(100.0, 3000.0, 25.0, 1.8), 1.5)
     }
 
     @Test

@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Delete
@@ -39,6 +40,7 @@ data class Vehicle(
     val tankGal: Double,
     val baselineMpg: Double,
     val fuelPricePerGal: Double,
+    val engineL: Double? = null, // typed by the user; null on vehicles saved before it existed
 ) {
     val displayName: String get() = listOf(if (year > 0) "$year" else "", make, model).filter { it.isNotBlank() }.joinToString(" ")
 }
@@ -138,7 +140,8 @@ interface EventDao {
         @Query("SELECT * FROM Event ORDER BY tripId, timeMs") suspend fun all(): List<Event>   
 }
 
-@Database(entities = [Vehicle::class, Trip::class, Sample::class, Event::class], version = 1, exportSchema = true)
+@Database(entities = [Vehicle::class, Trip::class, Sample::class, Event::class], version = 2, exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)])
 abstract class EcoDb : RoomDatabase() {
     abstract fun vehicles(): VehicleDao
     abstract fun trips(): TripDao

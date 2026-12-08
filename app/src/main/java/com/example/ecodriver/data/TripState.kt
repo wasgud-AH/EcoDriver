@@ -24,6 +24,7 @@ object TripState {
     var dfcoSec by mutableStateOf(0.0)
     var harshAccelCount by mutableStateOf(0)
     var harshBrakeCount by mutableStateOf(0)
+    var engineL: Double? = null // active vehicle's engine size, set when a trip starts; MAP estimate needs it
     var lastHarshRate = 0.0 // mph/s of the latest counted harsh event
         private set
 
@@ -53,7 +54,7 @@ object TripState {
         val rpm = numbers[Pid.RPM] ?: 0.0
         val gph = numbers[Pid.FUEL_RATE]?.let(::galPerHourFromLph)
             ?: numbers[Pid.MAF]?.let(::galPerHourFromMaf)
-            ?: numbers[Pid.MAP]?.let { galPerHourFromMaf(mafFromMap(it, rpm, numbers[Pid.IAT] ?: DEFAULT_IAT_C)) }
+            ?: engineL?.let { displL -> numbers[Pid.MAP]?.let { galPerHourFromMaf(mafFromMap(it, rpm, numbers[Pid.IAT] ?: DEFAULT_IAT_C, displL)) } }
 
         val newDfco = isDfco(newMph, numbers[Pid.THROTTLE], gph)
         val dtS = if (lastMs == 0L) 0.0 else (nowMs - lastMs) / 1000.0

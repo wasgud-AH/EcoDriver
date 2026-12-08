@@ -112,6 +112,7 @@ private fun VehicleSelectorContent(
                     String.format(Locale.US, "Baseline %.1f MPG · %s/gal", v.baselineMpg, usdText(v.fuelPricePerGal)),
                     color = TextSecondary, fontSize = 14.sp,
                 )
+                if (v.engineL == null) Text("Add engine size (long-press to edit)", color = Amber, fontSize = 14.sp)
                 if (active) Text("Active", color = ButtonGreen, fontSize = 14.sp)
             }
         }
@@ -142,11 +143,14 @@ private fun VehicleDialog(
     var tank by remember { mutableStateOf(initial?.tankGal?.str() ?: "") }
     var mpg by remember { mutableStateOf(initial?.baselineMpg?.str() ?: "") }
     var price by remember { mutableStateOf(initial?.fuelPricePerGal?.str() ?: "") }
+    var engine by remember { mutableStateOf(initial?.engineL?.toString() ?: "") }
+    var epaEngineL by remember { mutableStateOf<Double?>(null) } // from the picked EPA variant, only to cross-check
     var confirmDelete by remember { mutableStateOf(false) }
 
     val maxYear = Calendar.getInstance().get(Calendar.YEAR) + 1
     val yearOk = year.toIntOrNull()?.let { it in MIN_OBD2_YEAR..maxYear } == true
     fun positive(s: String) = (s.toDoubleOrNull() ?: 0.0) > 0
+    val engineL = engine.toDoubleOrNull()?.takeIf { it in ENGINE_L_RANGE }
 
     // EPA list drives the Make/Model suggestions and the Variant picker; manual entry still works without it.
     val context = LocalContext.current
@@ -156,7 +160,7 @@ private fun VehicleDialog(
     val models = if (epa != null && y != null) epa!!.models(y, make.trim()) else emptyList()
     val variants = if (epa != null && y != null) epa!!.variants(y, make.trim(), model.trim()) else emptyList()
 
-    val valid = make.isNotBlank() && yearOk && positive(tank) && positive(mpg) && positive(price)
+    val valid = make.isNotBlank() && yearOk && positive(tank) && positive(mpg) && positive(price) && engineL != null
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -172,9 +176,19 @@ private fun VehicleDialog(
                     VariantPicker(variants.map { it.label }) { i ->
                         val v = variants[i]
                         make = v.make; model = v.model; mpg = v.combMpg.toDouble().toString()
+                        epaEngineL = v.displ.toDoubleOrNull() // not filled in: the user types the size themselves
                     }
                 }
                 Field("Baseline MPG (EPA combined)", mpg, { mpg = it }, KeyboardType.Decimal, !positive(mpg))
+                Field("Engine size (L)", engine, { engine = it }, KeyboardType.Decimal, engineL == null)
+                when {
+                    engine.isNotEmpty() && engineL == null ->
+                        Text("Enter liters, e.g. 1.8 (between 0.6 and 8.5)", color = Amber, fontSize = 13.sp)
+                    engineL != null && epaEngineL != null && kotlin.math.abs(engineL - epaEngineL!!) > 0.05 ->
+                        Text("EPA lists $epaEngineL L for the engine you picked. Check your car's engine size.", color = Amber, fontSize = 13.sp)
+                    engine.isEmpty() ->
+                        Text("Needed to estimate MPG on cars without a MAF sensor. It's on the window sticker or in the owner's manual.", color = TextSecondary, fontSize = 13.sp)
+                }
                 Field("Tank size (gal)", tank, { tank = it }, KeyboardType.Decimal, !positive(tank))
                 Field("Fuel price ($/gal)", price, { price = it }, KeyboardType.Decimal, !positive(price))
                 if (initial != null) {
@@ -193,6 +207,7 @@ private fun VehicleDialog(
                         tankGal = tank.toDouble(),
                         baselineMpg = mpg.toDouble(),
                         fuelPricePerGal = price.toDouble(),
+                        engineL = engineL,
                     )
                 )
                 onDismiss()
@@ -212,6 +227,8 @@ private fun VehicleDialog(
     }
 }
 
+// EPA's smallest and largest gasoline engines (Smart fortwo 0.6 L to 8.4 L V10)
+private val ENGINE_L_RANGE = 0.6..8.5
 private const val MIN_OBD2_YEAR = 1996 // OBD-II became mandatory in the US for model year 1996
 
 @Composable
@@ -297,7 +314,7 @@ private fun VehicleSelectorPreview() {
     VehicleSelectorContent(
         vehicles = listOf(
             Vehicle(1, "Honda", "Civic", 2014, 13.2, 33.0, 3.49),
-            Vehicle(2, "Toyota", "Tacoma", 2019, 21.0, 20.0, 3.49),
+            Vehicle(2, "Toyota", "Tacoma", 2019, 21.0, 20.0, 3.49, 3.5),
         ),
         activeId = 1,
         onSelect = {}, onSave = {}, onDelete = {},
