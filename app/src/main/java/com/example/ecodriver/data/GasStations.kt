@@ -14,15 +14,20 @@ data class GasStation(
     val address: String,
     val lat: Double,
     val lng: Double,
-    val miles: Double
+    val miles: Double,
+    val openNow: Boolean? = null // null when Google has no hours for the station
 )
+
+// Closest first, with stations Google reports as closed moved below the open or unknown ones
+internal fun sortStations(stations: List<GasStation>) =
+    stations.sortedWith(compareBy({ it.openNow == false }, { it.miles }))
 
 // Finds the closest gas stations with the Google Places API (New), for OBD2-22.
 // shortcut: no prices in-app. Google's API returned no fuel prices for US stations (Nov 2026)
 // and GasBuddy blocks automated requests; revisit with user-entered prices in the Room DB.
 object GasStationFinder {
     private const val ENDPOINT = "https://places.googleapis.com/v1/places:searchNearby"
-    private const val FIELDS = "places.id,places.displayName,places.formattedAddress,places.location"
+    private const val FIELDS = "places.id,places.displayName,places.formattedAddress,places.location,places.currentOpeningHours.openNow"
     private const val RADIUS_METERS = 8000.0 // about 5 miles
     private const val METERS_PER_MILE = 1609.34
 
@@ -53,7 +58,7 @@ object GasStationFinder {
                 throw IOException("Places API returned ${conn.responseCode}")
             }
             val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
-            return parse(json, lat, lng).sortedBy { it.miles }
+            return sortStations(parse(json, lat, lng))
         } finally {
             conn.disconnect()
         }
@@ -74,7 +79,9 @@ object GasStationFinder {
                 address = place.optString("formattedAddress"),
                 lat = stationLat,
                 lng = stationLng,
-                miles = meters[0] / METERS_PER_MILE
+                miles = meters[0] / METERS_PER_MILE,
+                openNow = place.optJSONObject("currentOpeningHours")
+                    ?.takeIf { it.has("openNow") }?.getBoolean("openNow")
             )
         }
     }

@@ -26,12 +26,9 @@ import com.example.ecodriver.data.ConnectionState
 import com.example.ecodriver.data.ecuStatus
 import com.example.ecodriver.data.elmStatus
 import com.example.ecodriver.data.needsDevicePick
-import com.example.ecodriver.data.obdValues
 import com.example.ecodriver.data.pairedDevices
-import com.example.ecodriver.data.rpmText
 import com.example.ecodriver.ui.ObdViewModel
 import com.example.ecodriver.ui.theme.ButtonGreen
-import com.example.ecodriver.data.Pid
 
 
 @Composable
@@ -88,43 +85,8 @@ fun ConnectionStatus(obdViewModel: ObdViewModel, modifier: Modifier = Modifier){
             StatusText(ecuStatus)
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
-
-        // RPM Row, updates while polling
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text("RPM:", color = Color.White)
-            Text(rpmText, color = Color.White)
-        }
-
-        Spacer(modifier = Modifier.height(30.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text("Vin:", color = Color.White)
-            Text(obdValues[Pid.VIN] ?: "-", color = Color.White)
-        }
-
-        Spacer(modifier = Modifier.height(30.dp))
-
-        // All other PIDs, sorted so rows don't jump around as values arrive
-        Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
-            obdValues.entries.sortedBy { it.key }.forEach { (label, value) ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("$label:", color = Color.White)
-                    Text(value, color = Color.White)
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(30.dp))
+        // Room for the Connect button below the status rows
+        Spacer(modifier = Modifier.height(64.dp))
     }
 
     Row(

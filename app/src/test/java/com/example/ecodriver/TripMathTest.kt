@@ -9,6 +9,7 @@ import com.example.ecodriver.data.harshEvent
 import com.example.ecodriver.data.instantMpg
 import com.example.ecodriver.data.instantMpgText
 import com.example.ecodriver.data.isDfco
+import com.example.ecodriver.data.mafFromMap
 import com.example.ecodriver.data.pickCue
 import com.example.ecodriver.data.tripMpg
 import com.example.ecodriver.data.tripMpgText
@@ -25,6 +26,13 @@ class TripMathTest {
         val mpg = instantMpg(42.0, galPerHourFromMaf(7.4))!!
         assertEquals(64.9, mpg, 0.05)
         assertEquals("65", instantMpgText(mpg))
+    }
+
+    @Test
+    fun mafFromMapIsPlausible() {
+        // 1.8 L at idle (30 kPa, 750 rpm) ~3 g/s; at full throttle (100 kPa, 3000 rpm) ~44 g/s
+        assertEquals(3.3, mafFromMap(30.0, 750.0, 25.0, 1.8), 0.2)
+        assertEquals(44.0, mafFromMap(100.0, 3000.0, 25.0, 1.8), 1.5)
     }
 
     @Test

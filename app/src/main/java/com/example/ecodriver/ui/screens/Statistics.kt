@@ -187,6 +187,6 @@ internal fun sampleTrips(): List<Trip> = List(8) { i ->
 
 @Preview(widthDp = 390, heightDp = 1000)
 @Composable
-private fun StatisticsPreview() {
+internal fun StatisticsPreview() {
     StatisticsContent(Vehicle(1, "Honda", "Civic", 2014, 13.2, 30.0, 3.49), sampleTrips(), 0L) {}
 }

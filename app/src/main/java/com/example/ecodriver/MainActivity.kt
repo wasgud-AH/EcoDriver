@@ -25,11 +25,12 @@ import com.example.ecodriver.ui.components.UnfinishedTripDialog
 class MainActivity : ComponentActivity() {
     private val obdViewModel: ObdViewModel by viewModels()
 
-    private val btPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        Log.d("MainActivity", "BLUETOOTH_CONNECT granted=$granted")
-        if (granted)  startObdSession()
+    private val permissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        Log.d("MainActivity", "permissions $results")
+        // Missing from results = already granted. Notifications are optional: the session runs without them.
+        if (results[Manifest.permission.BLUETOOTH_CONNECT] != false) startObdSession()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -54,20 +55,15 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        if (Build.VERSION.SDK_INT >= 31 &&
-            checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
-            != PackageManager.PERMISSION_GRANTED
-        ) {
-            btPermissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
-        } else {
-
-            startObdSession()
-
-        }
+        val missing = buildList {
+            if (Build.VERSION.SDK_INT >= 31) add(Manifest.permission.BLUETOOTH_CONNECT)
+            if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS) // trip notification
+        }.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isEmpty()) startObdSession() else permissionLauncher.launch(missing.toTypedArray())
     }
 
     private fun startObdSession() {
-        obdViewModel.connect()
+        obdViewModel.connectIfIdle()
     }
 
 }

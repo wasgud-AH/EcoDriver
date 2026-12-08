@@ -28,6 +28,7 @@ import com.example.ecodriver.data.ecuStatus
 import com.example.ecodriver.data.kmhToMph
 import com.example.ecodriver.data.kpaToPsi
 import com.example.ecodriver.data.obdNumbers
+import com.example.ecodriver.data.unsupportedPids
 import com.example.ecodriver.ui.components.EcoCard
 import com.example.ecodriver.ui.components.EcoTitle
 import com.example.ecodriver.ui.components.LineChart
@@ -68,6 +69,7 @@ fun LiveDataScreen() {
         }
     }
     LiveDataContent(
+        pids = livePids.filter { it.key !in unsupportedPids },
         connected = ecuStatus == ConnectionState.Connected,
         current = livePids.associate { p -> p.key to obdNumbers[p.key]?.let(p.convert) },
         history = history,
@@ -75,7 +77,7 @@ fun LiveDataScreen() {
 }
 
 @Composable
-private fun LiveDataContent(connected: Boolean, current: Map<String, Double?>, history: Map<String, List<Float>>) {
+private fun LiveDataContent(pids: List<LivePid>, connected: Boolean, current: Map<String, Double?>, history: Map<String, List<Float>>) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
         modifier = Modifier.fillMaxSize().background(Background),
@@ -85,7 +87,7 @@ private fun LiveDataContent(connected: Boolean, current: Map<String, Double?>, h
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) { EcoTitle("Live Data") }
         if (!connected) item(span = { GridItemSpan(maxLineSpan) }) { WaitingBanner() }
-        items(livePids, key = { it.key }) { p ->
+        items(pids, key = { it.key }) { p ->
             val value = current[p.key]
             EcoCard {
                 Text(p.label, color = TextSecondary, fontSize = 14.sp)
@@ -111,8 +113,13 @@ private fun LiveDataContent(connected: Boolean, current: Map<String, Double?>, h
 
 @Preview(widthDp = 390, heightDp = 900)
 @Composable
-private fun LiveDataPreview() {
-    val current = livePids.associate { it.key to 42.0 } + (Pid.LTFT_B1 to null)
-    val history = livePids.associate { p -> p.key to List(HISTORY_S) { i -> (40 + 10 * kotlin.math.sin(i / 6.0)).toFloat() } }
-    LiveDataContent(connected = false, current = current, history = history)
+internal fun LiveDataPreview() {
+    // A 2018 HR-V cruising: no coolant or MAF PID, so those tiles are hidden like on the car
+    val pids = livePids.filter { it.key != Pid.COOLANT && it.key != Pid.MAF }
+    val current = mapOf(
+        Pid.RPM to 1850.0, Pid.SPEED to 38.0, Pid.THROTTLE to 18.0, Pid.LOAD to 34.0,
+        Pid.MAP to 6.1, Pid.STFT_B1 to 1.6, Pid.LTFT_B1 to -2.3,
+    )
+    val history = current.mapValues { (_, v) -> List(HISTORY_S) { i -> (v * (1 + 0.15 * kotlin.math.sin(i / 6.0))).toFloat() } }
+    LiveDataContent(pids = pids, connected = true, current = current, history = history)
 }

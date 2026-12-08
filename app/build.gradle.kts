@@ -10,12 +10,14 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
+    id("com.android.compose.screenshot") version "0.0.1-alpha16"
 }
 
 room { schemaDirectory("$projectDir/schemas") }
 
 android {
     namespace = "com.example.ecodriver"
+    experimentalProperties["android.experimental.enableScreenshotTest"] = true // renders previews to PNG: ./gradlew :app:updateDebugScreenshotTest
     compileSdk {
         version = release(37)
     }
@@ -63,6 +65,8 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)
+    screenshotTestImplementation("com.android.tools.screenshot:screenshot-validation-api:0.0.1-alpha16")
+    screenshotTestImplementation(libs.androidx.compose.ui.tooling)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

@@ -117,7 +117,7 @@ private fun TripReportContent(trip: Trip, vehicle: Vehicle?, samples: List<Sampl
 
 @Preview(widthDp = 390, heightDp = 1100)
 @Composable
-private fun TripReportPreview() {
+internal fun TripReportPreview() {
     val trip = sampleTrips().first()
     val samples = List(600) { i ->
         val mph = (35 + 25 * kotlin.math.sin(i / 40.0)).coerceAtLeast(0.0)
