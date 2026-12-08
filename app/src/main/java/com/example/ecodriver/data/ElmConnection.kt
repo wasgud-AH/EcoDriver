@@ -1,5 +1,6 @@
 package com.example.ecodriver.data
 
+import android.util.Log
 import com.github.eltonvs.obd.command.ObdCommand
 import com.github.eltonvs.obd.command.ObdRawResponse
 import com.github.eltonvs.obd.command.ObdResponse
@@ -37,6 +38,11 @@ class ElmConnection(private val input: InputStream, private val output: OutputSt
             }
         }
         val raw = reply.toString().replace("SEARCHING...", "").trim()
-        cmd.handleResponse(ObdRawResponse(raw, System.currentTimeMillis() - start))
+        try {
+            cmd.handleResponse(ObdRawResponse(raw, System.currentTimeMillis() - start))
+        } catch (e: Exception) {
+            Log.w("ElmConnection", "${cmd.rawCommand} -> '$raw'") // the exact reply, to see why a PID fails
+            throw e
+        }
     }
 }
