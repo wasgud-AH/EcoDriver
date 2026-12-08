@@ -3,6 +3,7 @@ package com.example.ecodriver
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
+import com.example.ecodriver.ui.screens.GasStationsPreview
 import com.example.ecodriver.ui.screens.GlanceDashboardPreview
 import com.example.ecodriver.ui.screens.LiveDataPreview
 import com.example.ecodriver.ui.screens.StatisticsPreview
@@ -20,3 +21,6 @@ fun TripReport() = TripReportPreview()
 
 @PreviewTest @Preview(widthDp = 390, heightDp = 1000) @Composable
 fun Statistics() = StatisticsPreview()
+
+@PreviewTest @Preview(widthDp = 390, heightDp = 844) @Composable
+fun FindGas() = GasStationsPreview()
