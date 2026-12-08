@@ -242,7 +242,8 @@ private fun openStation(context: Context, station: GasStation) {
 
 // Starts Google Maps driving directions to the station.
 private fun openDirections(context: Context, station: GasStation) {
-    val url = "https://www.google.com/maps/dir/?api=1&destination=${station.lat},${station.lng}" +
+    // Name and address, not lat/lng: with coordinates Maps picks whatever business sits on them (a kiosk inside the station)
+    val url = "https://www.google.com/maps/dir/?api=1&destination=${Uri.encode("${station.name}, ${station.address}")}" +
         "&destination_place_id=${station.id}&travelmode=driving"
     openMaps(context, appUri = url, webUrl = url)
 }
