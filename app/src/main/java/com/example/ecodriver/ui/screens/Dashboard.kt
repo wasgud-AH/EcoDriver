@@ -225,7 +225,7 @@ private data class CueStyle(val bg: Color, val icon: String, val title: String, 
 
 @Preview(widthDp = 390, heightDp = 844)
 @Composable
-private fun GlanceDashboardPreview() {
+internal fun GlanceDashboardPreview() {
     GlanceDashboard(
         connected = true,
         elapsedMs = 12 * 60_000L + 48_000L,

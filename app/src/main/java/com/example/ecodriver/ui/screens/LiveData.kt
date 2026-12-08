@@ -113,8 +113,13 @@ private fun LiveDataContent(pids: List<LivePid>, connected: Boolean, current: Ma
 
 @Preview(widthDp = 390, heightDp = 900)
 @Composable
-private fun LiveDataPreview() {
-    val current = livePids.associate { it.key to 42.0 } + (Pid.LTFT_B1 to null)
-    val history = livePids.associate { p -> p.key to List(HISTORY_S) { i -> (40 + 10 * kotlin.math.sin(i / 6.0)).toFloat() } }
-    LiveDataContent(pids = livePids, connected = false, current = current, history = history)
+internal fun LiveDataPreview() {
+    // A 2018 HR-V cruising: no coolant or MAF PID, so those tiles are hidden like on the car
+    val pids = livePids.filter { it.key != Pid.COOLANT && it.key != Pid.MAF }
+    val current = mapOf(
+        Pid.RPM to 1850.0, Pid.SPEED to 38.0, Pid.THROTTLE to 18.0, Pid.LOAD to 34.0,
+        Pid.MAP to 6.1, Pid.STFT_B1 to 1.6, Pid.LTFT_B1 to -2.3,
+    )
+    val history = current.mapValues { (_, v) -> List(HISTORY_S) { i -> (v * (1 + 0.15 * kotlin.math.sin(i / 6.0))).toFloat() } }
+    LiveDataContent(pids = pids, connected = true, current = current, history = history)
 }

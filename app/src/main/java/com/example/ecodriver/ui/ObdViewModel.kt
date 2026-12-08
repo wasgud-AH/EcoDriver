@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ecodriver.data.EcoDb
+import com.example.ecodriver.data.ObdService
 import com.example.ecodriver.data.Trip
 import com.example.ecodriver.data.TripRecorder
 import com.example.ecodriver.data.TripState
@@ -41,7 +42,15 @@ class ObdViewModel(app: Application) : AndroidViewModel(app) {
         sessionJob = viewModelScope.launch {
             old?.cancelAndJoin()          // wait for demo/real session to fully clean up
             if (demoModeEnabled) runDemoObdSession()
-            else runBluetoothObdSession(getApplication())
+            else {
+                // Started after the old session's cleanup, whose stop() would otherwise end it
+                ObdService.start(getApplication())
+                try {
+                    runBluetoothObdSession(getApplication())
+                } finally {
+                    ObdService.stop(getApplication())
+                }
+            }
         }
     }
 
