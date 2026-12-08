@@ -63,7 +63,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun startObdSession() {
-        obdViewModel.connect()
+        obdViewModel.connectIfIdle()
     }
 
 }

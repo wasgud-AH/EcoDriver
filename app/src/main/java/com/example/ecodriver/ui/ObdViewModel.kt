@@ -54,6 +54,11 @@ class ObdViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // The ViewModel outlives activity recreation (rotation), so a running session and trip are kept
+    fun connectIfIdle() {
+        if (sessionJob?.isActive != true) connect()
+    }
+
     fun disconnect() {
         sessionJob?.cancel()
     }
