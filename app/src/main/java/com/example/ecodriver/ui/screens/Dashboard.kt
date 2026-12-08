@@ -1,17 +1,15 @@
 package com.example.ecodriver.ui.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,6 +22,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -49,10 +50,10 @@ import com.example.ecodriver.ui.theme.CardBg
 import com.example.ecodriver.ui.theme.TextPrimary
 import com.example.ecodriver.ui.theme.TextSecondary
 import java.util.Locale
+import kotlin.math.roundToInt
 
-private val TripFill = Color(0xFF5B5D61)
 private val DarkOnColor = Color(0xFF1A1200)
-private const val SCALE_MAX_MPG = 50.0
+private const val SCALE_MAX_MPG = 60.0
 
 @Composable
 fun DashboardScreen() {
@@ -140,49 +141,69 @@ private fun TripBar(instantMpg: Double?, tripMpg: Double?) {
             Text("Trip average", color = TextSecondary, fontSize = 16.sp, modifier = Modifier.weight(1f))
             Text("${tripMpgText(tripMpg)} MPG", color = TextPrimary, fontSize = 16.sp)
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
 
-        // 20 dp tall so the marker can stand above and below the 10 dp track
-        BoxWithConstraints(
-            Modifier
-                .fillMaxWidth()
-                .height(20.dp),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(10.dp)
-                    .background(CardBg, RoundedCornerShape(5.dp))
-            )
-            if (tripMpg != null) {
-                Box(
-                    Modifier
-                        .fillMaxWidth(scaleFraction(tripMpg))
-                        .height(10.dp)
-                        .background(TripFill, RoundedCornerShape(5.dp))
-                )
+        // Scale labels over their tick marks, like a car's bar-graph MPG meter
+        Box(Modifier.fillMaxWidth()) {
+            Text("0", color = TextSecondary, fontSize = 13.sp, modifier = Modifier.align(Alignment.CenterStart))
+            Text("${SCALE_MAX_MPG.toInt() / 2}", color = TextSecondary, fontSize = 13.sp, modifier = Modifier.align(Alignment.Center))
+            Text("${SCALE_MAX_MPG.toInt()}", color = TextSecondary, fontSize = 13.sp, modifier = Modifier.align(Alignment.CenterEnd))
+        }
+        val lit = litSegments(instantMpg)
+        val tripIndex = tripMpg?.let(::segmentIndex)
+        Canvas(Modifier.fillMaxWidth().height(52.dp)) {
+            val gap = 3.dp.toPx()
+            val segW = (size.width - gap * (GAUGE_SEGMENTS - 1)) / GAUGE_SEGMENTS
+            val tickH = 6.dp.toPx()
+            val barTop = tickH + 4.dp.toPx()
+            val barH = size.height - barTop
+            val radius = CornerRadius(2.dp.toPx())
+
+            // Tick under 0, half and full scale; dots at the quarters
+            for (q in 0..4) {
+                val x = (q / 4f) * (size.width - segW) + segW / 2
+                val w = if (q % 2 == 0) 6.dp.toPx() else 4.dp.toPx()
+                val h = if (q % 2 == 0) tickH else 4.dp.toPx()
+                drawRect(TextSecondary, Offset(x - w / 2, tickH - h), Size(w, h))
             }
-            if (instantMpg != null) {
-                Box(
-                    Modifier
-                        .offset(x = (maxWidth - 4.dp) * scaleFraction(instantMpg))
-                        .width(4.dp)
-                        .fillMaxHeight()
-                        .background(ButtonGreen, RoundedCornerShape(2.dp))
-                )
+            for (i in 0 until GAUGE_SEGMENTS) {
+                val x = i * (segW + gap)
+                val isTrip = i == tripIndex
+                // The trip-average segment stands taller, the rest leave room above
+                val top = if (isTrip) barTop else barTop + barH * 0.3f
+                val color = when {
+                    isTrip -> TextPrimary
+                    i < lit -> ButtonGreen
+                    else -> CardBg
+                }
+                drawRoundRect(color, Offset(x, top), Size(segW, size.height - top), radius)
             }
         }
-
-        Spacer(Modifier.height(6.dp))
-        Row(Modifier.fillMaxWidth()) {
-            Text("0", color = TextSecondary, fontSize = 12.sp, modifier = Modifier.weight(1f))
-            Text("${SCALE_MAX_MPG.toInt()} MPG", color = TextSecondary, fontSize = 12.sp)
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            LegendKey(ButtonGreen, "Now")
+            Spacer(Modifier.width(16.dp))
+            LegendKey(TextPrimary, "Trip average")
         }
     }
 }
 
-private fun scaleFraction(mpg: Double): Float = (mpg / SCALE_MAX_MPG).coerceIn(0.0, 1.0).toFloat()
+@Composable
+private fun LegendKey(color: Color, label: String) {
+    Box(Modifier.size(10.dp).background(color, RoundedCornerShape(2.dp)))
+    Spacer(Modifier.width(6.dp))
+    Text(label, color = TextSecondary, fontSize = 12.sp)
+}
+
+private const val GAUGE_SEGMENTS = 20 // 3 MPG each on a 0-60 scale
+
+/** Segments lit for this MPG: each one lights once the value reaches its upper edge (rounded). */
+internal fun litSegments(mpg: Double?): Int =
+    mpg?.let { (it / SCALE_MAX_MPG * GAUGE_SEGMENTS).roundToInt().coerceIn(0, GAUGE_SEGMENTS) } ?: 0
+
+/** Segment that contains this MPG; anything past full scale lands on the last one. */
+internal fun segmentIndex(mpg: Double): Int =
+    (mpg / SCALE_MAX_MPG * GAUGE_SEGMENTS).toInt().coerceIn(0, GAUGE_SEGMENTS - 1)
 
 @Composable
 private fun CueCard(cue: Cue) {
