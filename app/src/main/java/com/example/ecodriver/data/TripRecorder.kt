@@ -1,6 +1,9 @@
 package com.example.ecodriver.data
 
 import android.database.sqlite.SQLiteConstraintException
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 private const val SAMPLE_EVERY_N_LOOPS = 4 // readObd loops every ~250 ms, so ~1 sample/s
 
@@ -13,6 +16,8 @@ object TripRecorder {
     private var seenBrake = 0
     private var idleLogged = false
     private val mphSamples = mutableListOf<Double>()
+    var isActive by mutableStateOf(false)
+        private set
 
     /** Call right after TripState.reset(). */
     suspend fun start(vehicleId: Long? = null) {
@@ -24,6 +29,7 @@ object TripRecorder {
         idleLogged = false
         mphSamples.clear()
         tripId = EcoDb.db.trips().insert(Trip(vehicleId = vid, startMs = startWallMs))
+        isActive = true
     }
 
     // TripState runs on elapsedRealtime; the DB stores wall-clock time.
@@ -83,6 +89,7 @@ object TripRecorder {
     suspend fun finish() {
         val id = tripId ?: return
         tripId = null
+        isActive = false        // now Compose-obervable 
         val trips = EcoDb.db.trips()
         val distance = TripState.distanceMi
         if (distance < MIN_TRIP_MI) {

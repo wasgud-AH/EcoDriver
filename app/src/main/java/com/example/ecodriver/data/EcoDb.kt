@@ -25,6 +25,7 @@ import kotlinx.coroutines.sync.withLock
 const val DB_NAME = "ecodriver.db"
 const val KEY_ACTIVE_VEHICLE = "active_vehicle_id"
 const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
+const val KEY_DEMO_MODE = "demo_mode"
 
 fun ecoPrefs(context: Context): SharedPreferences =
     context.getSharedPreferences("ecodriver", Context.MODE_PRIVATE)
@@ -117,6 +118,8 @@ interface TripDao {
     @Query("SELECT * FROM Trip WHERE id = :id") suspend fun byId(id: Long): Trip?
     @Query("DELETE FROM Trip WHERE id = :id") suspend fun deleteById(id: Long)
     @Query("DELETE FROM Trip") suspend fun deleteAll()
+    @Query("SELECT * FROM Trip WHERE vehicleId = :vehicleId AND endMs = 0 ORDER BY startMs DESC LIMIT 1")
+    suspend fun unfinished(vehicleId: Long): Trip? 
 }
 
 @Dao
@@ -132,6 +135,7 @@ interface EventDao {
     @Insert suspend fun insert(e: Event)
     @Query("SELECT * FROM Event WHERE tripId = :tripId ORDER BY timeMs") fun forTrip(tripId: Long): Flow<List<Event>>
     @Query("SELECT COUNT(*) FROM Event") fun count(): Flow<Int>
+        @Query("SELECT * FROM Event ORDER BY tripId, timeMs") suspend fun all(): List<Event>   
 }
 
 @Database(entities = [Vehicle::class, Trip::class, Sample::class, Event::class], version = 1, exportSchema = true)
@@ -152,6 +156,7 @@ abstract class EcoDb : RoomDatabase() {
                 appContext = context.applicationContext
                 instance = Room.databaseBuilder(appContext, EcoDb::class.java, DB_NAME).build()
                 activeVehicleId = ecoPrefs(appContext).getLong(KEY_ACTIVE_VEHICLE, 0L)
+                demoModeEnabled = ecoPrefs(appContext).getBoolean(KEY_DEMO_MODE, false)
             }
         }
 
@@ -166,6 +171,14 @@ var activeVehicleId by mutableStateOf(0L)
 fun setActiveVehicle(id: Long) {
     activeVehicleId = id
     ecoPrefs(EcoDb.appContext).edit { putLong(KEY_ACTIVE_VEHICLE, id) }
+}
+
+var demoModeEnabled by mutableStateOf(false)
+    private set 
+
+fun setDemoMode(enabled: Boolean){
+    demoModeEnabled = enabled
+    ecoPrefs(EcoDb.appContext).edit { putBoolean(KEY_DEMO_MODE, enabled) }
 }
 
 private val vehicleLock = Mutex()

@@ -42,6 +42,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
+import com.example.ecodriver.data.EventType
 
 @Composable
 fun DataManagementScreen() {
@@ -88,9 +89,27 @@ fun DataManagementScreen() {
         }
     }
 
+    val eventsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+    export(uri) {
+        listOf(csvRow(EVENT_HEADER)) + EcoDb.db.events().all().map { e ->
+            csvRow(listOf(
+                e.tripId,
+                e.timeMs,
+                e.type.name,
+                e.value,
+                when (e.type) {
+                    EventType.HARSH_ACCEL, EventType.HARSH_BRAKE -> "mph/s"
+                    EventType.IDLE_LONG -> "seconds"
+                },
+            ))
+        }
+    }
+}
+
     DataManagementContent(
         vehicles, trips, samples, events, sizeBytes,
         onExportTrips = { tripsLauncher.launch("ecodriver-trips.csv") },
+        onExportEvents = { eventsLauncher.launch("ecodriver-events.csv") },
         onExportSamples = { samplesLauncher.launch("ecodriver-samples.csv") },
         onDeleteTrips = { scope.launch { db.trips().deleteAll() } }, // samples and events cascade
     )
@@ -98,6 +117,9 @@ fun DataManagementScreen() {
 
 private val TRIP_HEADER = listOf("trip_id", "vehicle", "start_ms", "end_ms", "distance_mi", "fuel_gal", "mpg", "score",
     "consistency", "idle_sec", "harsh_accel", "harsh_brake", "dfco_sec")
+
+private val EVENT_HEADER = listOf("trip_id", "time_ms", "type", "value", "value_unit")
+
 private val SAMPLE_HEADER = listOf("trip_id", "time_ms", "rpm", "mph", "throttle_pct", "load_pct", "coolant_f", "maf_gps", "map_kpa")
 
 private fun dbSizeBytes(context: Context): Long {
@@ -118,6 +140,7 @@ private fun DataManagementContent(
     sizeBytes: Long,
     onExportTrips: () -> Unit,
     onExportSamples: () -> Unit,
+    onExportEvents: () -> Unit, 
     onDeleteTrips: () -> Unit,
 ) {
     var confirmDelete by remember { mutableStateOf(false) }
@@ -138,6 +161,7 @@ private fun DataManagementContent(
         }
         GreenButton("Export trips (CSV)", Modifier.fillMaxWidth(), enabled = trips > 0, onClick = onExportTrips)
         GreenButton("Export samples (CSV)", Modifier.fillMaxWidth(), enabled = samples > 0, onClick = onExportSamples)
+        GreenButton("Export events (CSV)", Modifier.fillMaxWidth(), enabled = events > 0, onClick = onExportEvents)
         GreenButton("Delete all trips", Modifier.fillMaxWidth(), enabled = trips > 0) { confirmDelete = true }
         Text("Vehicles are kept.", color = TextSecondary, fontSize = 14.sp)
     }
@@ -155,5 +179,5 @@ private fun DataManagementContent(
 @Preview(widthDp = 390, heightDp = 700)
 @Composable
 private fun DataManagementPreview() {
-    DataManagementContent(2, 37, 41_210, 58, 3_400_000, {}, {}, {})
+    DataManagementContent(2, 37, 41_210, 58, 3_400_000, {}, {}, {}, {})
 }

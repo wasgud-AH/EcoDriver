@@ -190,7 +190,7 @@ suspend fun readObd(inputStream: InputStream, outputStream: OutputStream) {
                 lastRetryMs = nowMs
                 Log.d(TAG, "Retrying skipped PIDs")
             }
-            TripState.update(nowMs)
+            if (TripRecorder.isActive) TripState.update(nowMs)
             TripRecorder.tick(nowMs)
             diagRequest?.let { handleDiag(obdConnection, it); diagRequest = null }
             delay(250)
