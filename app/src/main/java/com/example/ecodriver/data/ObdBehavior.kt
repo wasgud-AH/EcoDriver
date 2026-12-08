@@ -72,18 +72,16 @@ private const val TAG = "ObdBehavior"
 
 var allSensorsOpen by mutableStateOf(false)
 
-// Latest RPM reading, shown by ConnectionStatus
-var rpmText by mutableStateOf("-")
-
 // Latest readings keyed by the command's own .name
 val obdValues = mutableStateMapOf<String, String>()
 val obdNumbers = mutableStateMapOf<String, Double>()
 val obdUnits = mutableStateMapOf<String, String>()
 
-// Read every loop. FuelConsumptionRate is optional: TripState falls back to MAF.
+// Read every loop. TripState takes fuel flow from FuelConsumptionRate, else MAF, else MAP
+// (cars with no MAF sensor, e.g. 2016-22 HR-V). Unsupported PIDs get skipped after MAX_FAILS.
 private val fastCommands = listOf(
     RPMCommand(), SpeedCommand(), ThrottlePositionCommand(),
-    MassAirFlowCommand(), FuelConsumptionRateCommand(),
+    MassAirFlowCommand(), FuelConsumptionRateCommand(), IntakeManifoldPressureCommand(),
 )
 
 // Failed reads in a row per command. At MAX_FAILS a PID is skipped until the next retry.
@@ -106,7 +104,7 @@ var diagRequest by mutableStateOf<DiagRequest?>(null)
 // Read every SLOW_EVERY_N_LOOPS loops (~1 s) for Live Data and the trip samples
 private const val SLOW_EVERY_N_LOOPS = 4
 private val slowCommands = listOf(
-    LoadCommand(), EngineCoolantTemperatureCommand(), IntakeManifoldPressureCommand(),
+    LoadCommand(), EngineCoolantTemperatureCommand(), AirIntakeTemperatureCommand(),
     FuelTrimCommand(FuelTrimBank.SHORT_TERM_BANK_1), FuelTrimCommand(FuelTrimBank.LONG_TERM_BANK_1),
     ModuleVoltageCommand(),
 )
@@ -120,7 +118,7 @@ private const val EXTRAS_PER_LOOP = 2
 private const val EXTRAS_DELAY_MS = 3_000L
 private val extraCommands = listOf(
     FuelTypeCommand(), DistanceMILOnCommand(), TimeSinceMILOnCommand(),
-    AirIntakeTemperatureCommand(), AmbientAirTemperatureCommand(), OilTemperatureCommand(),
+    AmbientAirTemperatureCommand(), OilTemperatureCommand(),
     FuelLevelCommand(), EthanolLevelCommand(), FuelPressureCommand(),
     FuelRailPressureCommand(), FuelRailGaugePressureCommand(),
     FuelTrimCommand(FuelTrimBank.SHORT_TERM_BANK_2), FuelTrimCommand(FuelTrimBank.LONG_TERM_BANK_2),
@@ -235,7 +233,6 @@ private suspend fun readInto(connection: ObdDeviceConnection, cmd: ObdCommand): 
     obdValues[cmd.name] = r.value
     obdUnits[cmd.name] = r.unit
     r.value.toDoubleOrNull()?.let { obdNumbers[cmd.name] = it }
-    if (cmd is RPMCommand) rpmText = "${r.value} ${r.unit}"
     return r
 }
 

@@ -168,7 +168,6 @@ suspend fun runDemoObdSession() {
         withContext(NonCancellable) { TripRecorder.finish() }
         elmStatus = ConnectionState.Disconnected
         ecuStatus = ConnectionState.Disconnected
-        rpmText = "-"
         obdValues.clear()
         obdNumbers.clear()
         obdUnits.clear()
@@ -187,7 +186,6 @@ private fun writeFrame(f: DemoFrame) {
     put(Pid.STFT_B1, f.stftPct, "%.1f", "%")
     put(Pid.LTFT_B1, f.ltftPct, "%.1f", "%")
     put(Pid.VOLTAGE, f.voltage, "%.1f", "V")
-    rpmText = String.format(Locale.US, "%.0f rpm", f.rpm)
 }
 
 private fun put(key: String, value: Double, format: String, unit: String) {

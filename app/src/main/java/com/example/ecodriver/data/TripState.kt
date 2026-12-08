@@ -53,6 +53,7 @@ object TripState {
         val rpm = numbers[Pid.RPM] ?: 0.0
         val gph = numbers[Pid.FUEL_RATE]?.let(::galPerHourFromLph)
             ?: numbers[Pid.MAF]?.let(::galPerHourFromMaf)
+            ?: numbers[Pid.MAP]?.let { galPerHourFromMaf(mafFromMap(it, rpm, numbers[Pid.IAT] ?: DEFAULT_IAT_C)) }
 
         val newDfco = isDfco(newMph, numbers[Pid.THROTTLE], gph)
         val dtS = if (lastMs == 0L) 0.0 else (nowMs - lastMs) / 1000.0

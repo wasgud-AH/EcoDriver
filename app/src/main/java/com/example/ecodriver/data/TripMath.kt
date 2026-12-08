@@ -28,6 +28,15 @@ sealed interface Cue {
 
 fun galPerHourFromMaf(mafGps: Double): Double = mafGps * 3600 / 14.7 / 2799
 
+// shortcut: one displacement and VE for every car, store displacement per vehicle when other cars need this path.
+const val DEFAULT_DISPLACEMENT_L = 1.8
+const val DEFAULT_VOLUMETRIC_EFF = 0.85
+const val DEFAULT_IAT_C = 25.0
+
+/** Speed-density air flow (g/s) for cars with no MAF PID, e.g. Honda's R18: ideal gas law, 4-stroke. */
+fun mafFromMap(mapKpa: Double, rpm: Double, iatC: Double, displL: Double = DEFAULT_DISPLACEMENT_L): Double =
+    mapKpa * displL * DEFAULT_VOLUMETRIC_EFF / (8.314 * (iatC + 273.15)) * 28.97 * rpm / 120
+
 fun galPerHourFromLph(litersPerHour: Double): Double = litersPerHour / LITERS_PER_GALLON
 
 /** Null while stopped or with no fuel data. Infinity during fuel cut. */

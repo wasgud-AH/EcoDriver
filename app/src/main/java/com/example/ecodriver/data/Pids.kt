@@ -18,6 +18,7 @@ import com.github.eltonvs.obd.command.fuel.FuelConsumptionRateCommand
 import com.github.eltonvs.obd.command.fuel.FuelTrimCommand
 import com.github.eltonvs.obd.command.fuel.FuelTrimCommand.FuelTrimBank
 import com.github.eltonvs.obd.command.pressure.IntakeManifoldPressureCommand
+import com.github.eltonvs.obd.command.temperature.AirIntakeTemperatureCommand
 import com.github.eltonvs.obd.command.temperature.EngineCoolantTemperatureCommand
 
 // obdValues / obdNumbers keys. Values are in the library's units (km/h, °C, kPa, km).
@@ -30,6 +31,7 @@ object Pid {
     val LOAD = LoadCommand().name
     val COOLANT = EngineCoolantTemperatureCommand().name
     val MAP = IntakeManifoldPressureCommand().name
+    val IAT = AirIntakeTemperatureCommand().name
     val STFT_B1 = FuelTrimCommand(FuelTrimBank.SHORT_TERM_BANK_1).name
     val LTFT_B1 = FuelTrimCommand(FuelTrimBank.LONG_TERM_BANK_1).name
     val VOLTAGE = ModuleVoltageCommand().name
